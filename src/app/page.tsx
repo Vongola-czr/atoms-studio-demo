@@ -7,6 +7,7 @@ import { ChatPanel } from "@/components/ChatPanel";
 import { ProjectSidebar } from "@/components/ProjectSidebar";
 import { SettingsModal } from "@/components/SettingsModal";
 import { WorkspacePanel } from "@/components/WorkspacePanel";
+import { runMultiAgentGeneration } from "@/lib/agent-orchestrator";
 import { DEFAULT_VISUAL_CONFIG } from "@/lib/agents";
 import {
   DEFAULT_LLM_SETTINGS,
@@ -61,7 +62,6 @@ export default function AtomsStudioPage() {
   const [llmSettings, setLlmSettings] =
     useState<LLMSettings>(DEFAULT_LLM_SETTINGS);
 
-  // Hydrate from IndexedDB & localStorage
   useEffect(() => {
     (async () => {
       setLlmSettings(loadLLMSettings());
@@ -87,15 +87,14 @@ export default function AtomsStudioPage() {
 
   const updateProject = useCallback(
     (updater: (prev: AtomsProject) => AtomsProject) => {
-      setProjects((prevList) => {
-        const nextList = prevList.map((p) => {
+      setProjects((prevList) =>
+        prevList.map((p) => {
           if (p.id !== activeId) return p;
           const updated = updater(p);
           saveProjectToStore(updated);
           return updated;
-        });
-        return nextList;
-      });
+        })
+      );
     },
     [activeId]
   );
@@ -157,41 +156,16 @@ export default function AtomsStudioPage() {
     setActiveAgent("mike");
 
     const collectedSteps: AgentStepLog[] = [];
-    let streamedFiles: ProjectFile[] = [...activeProject.files];
+    const streamedFiles: ProjectFile[] = [...activeProject.files];
     let raceCandidates: RaceCandidate[] | undefined;
 
     try {
-      const res = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: text,
-          mode,
-          existingFiles: activeProject.files,
-          llmSettings,
-        }),
-      });
-
-      if (!res.ok || !res.body) {
-        throw new Error("请求生成服务失败");
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const parts = buffer.split("\n\n");
-        buffer = parts.pop() || "";
-
-        for (const chunk of parts) {
-          const line = chunk.trim();
-          if (!line.startsWith("data: ")) continue;
-          const payload = JSON.parse(line.slice(6)) as SSEEventPayload;
-
+      await runMultiAgentGeneration({
+        prompt: text,
+        mode,
+        existingFiles: activeProject.files,
+        llmSettings,
+        onEvent: (payload: SSEEventPayload) => {
           if (payload.type === "agent_step") {
             setActiveAgent(payload.step.agent);
             const idx = collectedSteps.findIndex(
@@ -253,8 +227,8 @@ export default function AtomsStudioPage() {
           } else if (payload.type === "error") {
             throw new Error(payload.error);
           }
-        }
-      }
+        },
+      });
     } catch (err) {
       const errMsg: ChatMessage = {
         id: `msg_err_${Date.now()}`,
