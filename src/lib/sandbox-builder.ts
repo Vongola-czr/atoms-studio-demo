@@ -1,5 +1,26 @@
 import { ProjectFile, VisualThemeConfig } from "@/types/atoms";
 
+const STORAGE_GUARD_SCRIPT = `<script>
+(function() {
+  try {
+    var k = "__atoms_storage_probe__";
+    window.localStorage.setItem(k, "1");
+    window.localStorage.removeItem(k);
+  } catch (err) {
+    var mem = {};
+    var fallbackStorage = {
+      getItem: function(key) { return Object.prototype.hasOwnProperty.call(mem, key) ? mem[key] : null; },
+      setItem: function(key, val) { mem[key] = String(val); },
+      removeItem: function(key) { delete mem[key]; },
+      clear: function() { mem = {}; }
+    };
+    try {
+      Object.defineProperty(window, "localStorage", { value: fallbackStorage, configurable: true });
+    } catch (_) {}
+  }
+})();
+</script>`;
+
 export function buildPreviewHtml(
   files: ProjectFile[],
   visualConfig?: VisualThemeConfig
@@ -8,7 +29,9 @@ export function buildPreviewHtml(
   const cssFile = files.find((f) => f.path === "styles.css");
   const jsFile = files.find((f) => f.path === "app.js");
 
-  let html = htmlFile?.content || "<div style='padding:24px;color:#fff'>No index.html found</div>";
+  let html =
+    htmlFile?.content ||
+    "<div style='padding:24px;color:#fff'>No index.html found</div>";
   const css = cssFile?.content || "";
   const js = jsFile?.content || "";
 
@@ -50,11 +73,10 @@ export function buildPreviewHtml(
   `
     : "";
 
-  // If HTML is a full document, inject CSS and JS cleanly
   if (html.includes("</head>") && html.includes("</body>")) {
     html = html.replace(
       "</head>",
-      `<style>${css}\n${visualOverrideCss}</style>\n</head>`
+      `${STORAGE_GUARD_SCRIPT}\n<style>${css}\n${visualOverrideCss}</style>\n</head>`
     );
     html = html.replace(
       "</body>",
@@ -63,12 +85,12 @@ export function buildPreviewHtml(
     return html;
   }
 
-  // Otherwise wrap fragment in full HTML document
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  ${STORAGE_GUARD_SCRIPT}
   <style>
     ${css}
     ${visualOverrideCss}

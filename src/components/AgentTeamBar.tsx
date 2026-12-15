@@ -12,7 +12,7 @@ const ORDER: AgentRole[] = ["mike", "iris", "bob", "alex", "sarah"];
 
 export function AgentTeamBar({ activeAgent }: AgentTeamBarProps) {
   return (
-    <div className="flex items-center gap-1.5 overflow-x-auto py-1">
+    <div className="flex items-center gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {ORDER.map((id) => {
         const agent = AGENT_PROFILES[id];
         const isActive = activeAgent === id;

@@ -279,7 +279,7 @@ export function WorkspacePanel({
               key={`${refreshKey}-${activeVersionId}`}
               title="Atoms Live Preview"
               srcDoc={previewHtml}
-              sandbox="allow-scripts allow-modals allow-downloads allow-forms"
+              sandbox="allow-scripts allow-same-origin allow-modals allow-downloads allow-forms"
               className={`bg-white transition-all duration-200 ${viewportWidthClass}`}
             />
           </div>
@@ -444,7 +444,7 @@ export function WorkspacePanel({
               <iframe
                 title="Visual Editor Live Preview"
                 srcDoc={previewHtml}
-                sandbox="allow-scripts allow-modals allow-downloads allow-forms"
+                sandbox="allow-scripts allow-same-origin allow-modals allow-downloads allow-forms"
                 className="w-full h-full rounded-xl bg-white"
               />
             </div>
@@ -484,7 +484,7 @@ export function WorkspacePanel({
                 <iframe
                   title={cand.label}
                   srcDoc={buildPreviewHtml(cand.files)}
-                  sandbox="allow-scripts allow-modals allow-forms"
+                  sandbox="allow-scripts allow-same-origin allow-modals allow-forms"
                   className="flex-1 w-full bg-white"
                 />
               </div>
