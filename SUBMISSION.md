@@ -3,7 +3,7 @@
 ## 0. 交付物链接汇总
 
 - **在线可测试链接（无需注册，开箱即用）**：`<部署后填入 Vercel 生产链接>`
-- **GitHub 开源仓库（Public）**：`<推送后填入 GitHub 仓库链接>`
+- **GitHub 开源仓库（Public）**：`https://github.com/Vongola-czr/atoms-studio-demo`
 
 ---
 
